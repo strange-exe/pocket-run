@@ -469,6 +469,13 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 .notice-action[hidden] { display: none; }
 
+/* After a run that worked: offers to install the app (install.ts). Text on --bar, like the notice. */
+.install-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); font-size: 0.875rem; }
+.install-note[hidden], .install-go[hidden] { display: none; }
+.install-text { flex: 1 1 18ch; margin: 0; max-width: 52ch; }
+.install-actions { display: flex; align-items: center; gap: var(--s1); }
+.install-go .icon { color: var(--accent-ink); }
+
 .run {
   display: flex;
   align-items: center;
@@ -727,6 +734,10 @@ button, input, textarea { font: inherit; color: inherit; }
   }
   .run { flex: none; min-width: 9.5rem; min-height: 50px; }
   .notice { text-align: right; }
+  /* The install note takes its own row above Run rather than squeezing beside it. */
+  .run-dock:has(.install-note:not([hidden])) { flex-wrap: wrap; }
+  .install-note { flex: 1 1 100%; justify-content: flex-end; }
+  .install-text { flex: 0 1 auto; text-align: right; }
   .shortcut { display: inline; }
 }
 /* Wide touch screens (tablets) keep full-size touch targets. */

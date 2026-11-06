@@ -6,6 +6,7 @@ import { HIDDEN, removeHidden } from "./safety";
 import { applyTheme, chosenTheme, followDevice } from "./themes";
 import { setupThemePicker } from "./theme-picker";
 import { setupViewTabs } from "./view-tabs";
+import { setupInstallNote } from "./install";
 
 // The start-up script in index.html already painted the saved theme; this re-applies it with
 // full validation and keeps "match device" in step with the system setting.
@@ -123,6 +124,7 @@ showNotice("");
 // On phones the Run bar is fixed to the bottom and grows when a notice shows; the page
 // reserves exactly its height so content can always be scrolled clear of it.
 const dock = document.querySelector<HTMLElement>(".run-dock")!;
+const installNote = setupInstallNote($("install-note"));
 function syncDockHeight() {
   const fixed = getComputedStyle(dock).position === "fixed";
   document.documentElement.style.setProperty("--dock-h", fixed ? `${dock.offsetHeight}px` : "0px");
@@ -457,6 +459,7 @@ async function onRun() {
   try {
     const result = isCompiled(lang) ? await cpp.run({ ...options, lang: lang.id }) : await runner.run(options);
     renderReceipt(result, lang.label);
+    installNote.afterRun(result.status === "ok");
     const hint = isCompiled(lang) ? cHint(options.code, result.status) : null;
     if (hint) showNotice(hint, { tone: "info" });
   } catch (e) {
