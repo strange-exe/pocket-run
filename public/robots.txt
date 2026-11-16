@@ -1,0 +1,5 @@
+# Pocket Run: every page may be crawled.
+User-agent: *
+Allow: /
+
+Sitemap: https://pocket-run.pages.dev/sitemap.xml

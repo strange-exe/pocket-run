@@ -388,6 +388,12 @@ h3 { font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.015em; font-weigh
 /* ---------- closing call to action ---------- */
 .closing { padding-block: clamp(4rem, 9vw, 7rem); background: var(--bar); border-top: 1px solid var(--rule); }
 .closing-row { display: grid; gap: var(--s5); justify-items: start; }
+/* ---------- the 404 page (404.html) ---------- */
+.lost { padding-block: clamp(3rem, 12vh, 8rem) var(--s6); }
+.lost h1 { max-width: 14ch; font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem); line-height: 1.02; letter-spacing: -0.035em; }
+.lost-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-top: var(--s6); }
+.lost-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 550; text-underline-offset: 0.2em; }
+
 .closing h2 { max-width: 16ch; font-size: clamp(2rem, 1.2rem + 3vw, 3.5rem); line-height: 1.05; letter-spacing: -0.035em; }
 @media (min-width: 900px) {
   .closing { position: relative; isolation: isolate; overflow: hidden; }

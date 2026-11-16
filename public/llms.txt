@@ -1,0 +1,14 @@
+# Pocket Run
+
+> Pocket Run runs a single Python, C or C++ file in the browser, on a phone or a computer, even with no internet. It is built for students who need to check a program's output quickly on a weak connection.
+
+Everything runs inside the browser tab: there is no server that executes code, and code is never uploaded. Python 3.14 runs on Pyodide and is ready offline after the first visit (about 6 MB). C (gnu11) and C++17 run on clang 8 compiled to WebAssembly, after a one-time download of about 20 MB. Programs can read input typed before or during the run. A share link carries the code inside the link itself (after the #), so sharing also needs no server.
+
+## Pages
+
+- [Pocket Run](https://pocket-run.pages.dev/): the editor. Open a .py, .c or .cpp file or type code, then press Run.
+- [About Pocket Run](https://pocket-run.pages.dev/about/): what it does, how it works offline, and how programs are kept safe.
+
+## Optional
+
+- [Source code](https://github.com/strange-exe/pocket-run): the MIT-licensed repository, with a README covering limits and supported features.

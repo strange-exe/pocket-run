@@ -119,8 +119,9 @@ export default defineConfig(({ mode }) => ({
     // rebuild the src/ tree. The code itself is still readable; nothing secret lives in the client.
     sourcemap: false,
     rolldownOptions: {
-      // Two pages: the app, and the static about page at /about/.
-      input: { app: "index.html", about: "about/index.html" },
+      // Three pages: the app, the static about page at /about/, and the 404 page. Cloudflare Pages serves
+      // 404.html (with a 404) for paths with no file; without it, Pages answers them with the app and a 200.
+      input: { app: "index.html", about: "about/index.html", notFound: "404.html" },
       output: {
         ...hashedNames,
         // Oxc minifier: drop leftover console.* calls (and debugger statements, its default).
