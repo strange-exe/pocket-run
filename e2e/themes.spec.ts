@@ -6,6 +6,22 @@ test.use({ serviceWorkers: "block" });
 const bg = (page: import("@playwright/test").Page) =>
   page.evaluate(() => getComputedStyle(document.querySelector(".editor-pane")!).backgroundColor);
 
+/**
+ * Holds every app script until release() is called. Asset names are hash-only, so this holds all of assets/ except
+ * the start-up script, the first <script> in the page (the production build hashes it too).
+ */
+async function holdAppScripts(page: import("@playwright/test").Page) {
+  const html = await (await page.request.get("/")).text();
+  const boot = /<script src="([^"]+)"><\/script>/.exec(html)![1];
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/assets/*.js", async (route) => {
+    if (new URL(route.request().url()).pathname !== boot) await held;
+    await route.continue();
+  });
+  return release;
+}
+
 test("a built-in theme applies at once and is kept after a reload", async ({ page }) => {
   await openApp(page);
   await page.locator("#theme-btn").click();
@@ -14,10 +30,7 @@ test("a built-in theme applies at once and is kept after a reload", async ({ pag
   await page.getByRole("button", { name: "Done" }).click();
 
   // The start-up script paints it before the app's own code has even loaded: hold that code back.
-  let release!: () => void;
-  const held = new Promise<void>((r) => (release = r));
-  // Asset names are hash-only, so hold every app script (the entry module loads first).
-  await page.route("**/assets/*.js", async (route) => { await held; await route.continue(); });
+  const release = await holdAppScripts(page);
   await page.reload({ waitUntil: "commit" });
   await page.locator(".editor-pane").waitFor({ state: "attached" });
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
@@ -83,9 +96,7 @@ test("more themes start folded, and stay open when one of them is chosen", async
 
 test("a first visit gets Tokyo Night, painted before the app's code loads", async ({ page }) => {
   // Hold every app script: only the start-up script can have painted the page.
-  let release!: () => void;
-  const held = new Promise<void>((r) => (release = r));
-  await page.route("**/assets/*.js", async (route) => { await held; await route.continue(); });
+  const release = await holdAppScripts(page);
   await page.goto("/", { waitUntil: "commit" });
   await page.locator(".editor-pane").waitFor({ state: "attached" });
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");

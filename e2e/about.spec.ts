@@ -156,8 +156,9 @@ test.describe("the 3D backdrop", () => {
     } else {
       await expect(page.locator(".field canvas")).toHaveAttribute("aria-hidden", "true");
     }
-    expect(scripts[0]).toBe("/theme-boot.js");
-    expect(scripts.filter((s) => !/^\/assets\/(3d\/)?[\w-]+\.js$/.test(s) && s !== "/theme-boot.js")).toEqual([]);
+    // The first is the theme start-up script, hashed like the rest (vite.config.ts, hashedThemeBoot).
+    expect(scripts[0]).toMatch(/^\/assets\/[\w-]+\.js$/);
+    expect(scripts.filter((s) => !/^\/assets\/(3d\/)?[\w-]+\.js$/.test(s))).toEqual([]);
     expect(scripts.some((s) => s.startsWith("/assets/3d/"))).toBe(true);
   });
 

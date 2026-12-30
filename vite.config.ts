@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { defineConfig, type Plugin } from "vite";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { defineConfig, minify, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 const pyodideVersion: string = JSON.parse(readFileSync("node_modules/pyodide/package.json", "utf8")).version;
@@ -33,6 +34,90 @@ function inlineIcons(): Plugin {
           .trim()
           .replace("<svg ", `<svg class="icon icon-${name}" aria-hidden="true" focusable="false" `);
       }),
+  };
+}
+
+/**
+ * The theme start-up script (public/theme-boot.js) must stay a classic, render-blocking file in <head>: it paints the
+ * saved theme before the first frame, and the CSP forbids inline scripts. Vite only bundles module scripts, so in the
+ * production build this ships it as a minified, content-hashed file in assets/ (cached for a year like every other
+ * asset), points each page at it, and removes the readable copy Vite copies from public/. That runs in writeBundle,
+ * before vite-plugin-pwa builds the precache list in closeBundle. The dev server keeps serving public/theme-boot.js.
+ */
+function hashedThemeBoot(): Plugin {
+  const source = "public/theme-boot.js";
+  let outDir = "dist";
+  let ref = "";
+  return {
+    name: "pocket-run:hashed-theme-boot",
+    apply: "build",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    async buildStart() {
+      // Oxc's minifier, the one Rolldown minifies the bundle with (Vite re-exports rolldown/utils' minify).
+      const { code, errors } = await minify("theme-boot.js", readFileSync(source, "utf8"), { compress: true, mangle: true });
+      if (errors.length) this.error(`Could not minify ${source}: ${errors.map((e) => e.message).join("; ")}`);
+      ref = this.emitFile({ type: "asset", name: "theme-boot.js", source: code });
+    },
+    generateBundle: {
+      order: "post",
+      handler(_, bundle) {
+        const tag = '<script src="/theme-boot.js"></script>';
+        for (const file of Object.values(bundle)) {
+          if (file.type !== "asset" || !file.fileName.endsWith(".html")) continue;
+          const html = String(file.source);
+          if (!html.includes(tag)) this.error(`${file.fileName}: expected ${tag} in <head>`);
+          file.source = html.replace(tag, `<script src="/${this.getFileName(ref)}"></script>`);
+        }
+      },
+    },
+    writeBundle() {
+      rmSync(join(outDir, "theme-boot.js"), { force: true });
+    },
+  };
+}
+
+/** HTML's whitespace characters (not \s, which would also eat no-break spaces). */
+const WS = "[ \\t\\n\\r\\f]";
+const RAW_TEXT = /(<(script|style|pre|textarea)\b[^>]*>)([\s\S]*?)(<\/\2\s*>)/gi;
+
+/**
+ * Minifies a page: removes comments, drops whitespace between tags and collapses any other whitespace run to one
+ * space. The bodies of <script>, <style>, <pre> and <textarea> are kept byte for byte (their whitespace is content).
+ */
+function minifyHtml(html: string): string {
+  const kept: string[] = [];
+  const marked = html.replace(RAW_TEXT, (_, open: string, __, body: string, close: string) => {
+    kept.push(body);
+    return `${open}\u0000${kept.length - 1}\u0000${close}`;
+  });
+  return marked
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(new RegExp(`>${WS}+<`, "g"), "><")
+    .replace(new RegExp(`${WS}+`, "g"), " ")
+    .trim()
+    .replace(/\u0000(\d+)\u0000/g, (_, i: string) => kept[Number(i)]);
+}
+
+/**
+ * Minifies every built page with minifyHtml. Runs on the final HTML in the bundle, so it covers tags Vite and
+ * vite-plugin-pwa inject, and the service worker's precache revisions are computed from these bytes. There are no
+ * inline scripts or styles (the CSP allows none), so no CSP hash depends on these bytes. Production build only.
+ */
+function minifyPages(): Plugin {
+  return {
+    name: "pocket-run:minify-html",
+    apply: "build",
+    enforce: "post",
+    generateBundle: {
+      order: "post",
+      handler(_, bundle) {
+        for (const file of Object.values(bundle)) {
+          if (file.type === "asset" && file.fileName.endsWith(".html")) file.source = minifyHtml(String(file.source));
+        }
+      },
+    },
   };
 }
 
@@ -77,7 +162,7 @@ const hashedNames = {
 
 /**
  * Cache rules for Cloudflare Pages. Hashed and versioned files never change, so browsers may keep
- * them for a year. Everything else (index.html, sw.js, theme-boot.js) keeps Pages' default of
+ * them for a year. Everything else (index.html, sw.js) keeps Pages' default of
  * revalidating on every visit, so a new deploy is picked up at once.
  */
 const IMMUTABLE = "public, max-age=31536000, immutable";
@@ -135,6 +220,8 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     inlineIcons(),
+    hashedThemeBoot(),
+    minifyPages(),
     pagesHeaders(),
     VitePWA({
       registerType: "autoUpdate",

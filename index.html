@@ -100,7 +100,8 @@
               <button type="button" class="notice-action install-later">Not now</button>
             </div>
           </div>
-          <p class="notice" id="notice" role="alert"><span id="notice-text"></span> <button type="button" class="notice-action" id="notice-action" hidden></button></p>
+          <!-- &#32;: the space before the action button is text, so the production build's HTML minifier keeps it. -->
+          <p class="notice" id="notice" role="alert"><span id="notice-text"></span>&#32;<button type="button" class="notice-action" id="notice-action" hidden></button></p>
           <button type="button" class="run" id="run-btn">
             <span class="run-icon"><i data-icon="play:fill"></i><i data-icon="stop:fill"></i></span>
             <span id="run-label">Run</span><kbd class="shortcut">Ctrl ↵</kbd>
