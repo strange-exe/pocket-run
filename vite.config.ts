@@ -158,6 +158,8 @@ const hashedNames = {
   entryFileNames: "assets/[hash].js",
   chunkFileNames: (chunk: { moduleIds: string[] }) => (isBackdrop(chunk.moduleIds) ? "assets/3d/[hash].js" : "assets/[hash].js"),
   assetFileNames: "assets/[hash][extname]",
+  // Hex hashes: a base64 hash can be all letters ("DfYlStHl"), which reads like a word to build audits.
+  hashCharacters: "hex" as const,
 };
 
 /**
