@@ -26,6 +26,17 @@ test("the page and its worker scripts are served with the Content-Security-Polic
   }
 });
 
+test("the CSP lets in Cloudflare's analytics beacon and nothing else from that host", async ({ request }) => {
+  // Cloudflare Pages injects its Web Analytics beacon into every page; the policy allows exactly that
+  // script path (a versioned file under it), not the whole host, and adds no other origin anywhere.
+  const csp = (await request.get("/")).headers()["content-security-policy"];
+  const directives = Object.fromEntries(csp.split(";").map((d) => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
+  expect(directives["script-src"]).toEqual(["'self'", "'wasm-unsafe-eval'", "https://static.cloudflareinsights.com/beacon.min.js/"]);
+  expect(directives["connect-src"]).toEqual(["'self'"]);
+  const origins = csp.match(/https?:\/\/[^\s;]+/g) ?? [];
+  expect(origins).toEqual(["https://static.cloudflareinsights.com/beacon.min.js/"]);
+});
+
 test.describe("opening files", () => {
   test("a program renamed to .py is refused and the editor is untouched", async ({ page }) => {
     await openApp(page);

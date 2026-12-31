@@ -133,9 +133,13 @@ const isolation = {
 // new Function() may not; no plugins, framing or <base> tricks. Workers loaded from a URL take this
 // policy from their own response, so the same header covers the page and every worker.
 // 'unsafe-inline' for styles only: CodeMirror injects its stylesheet at run time.
+// The one outside script is Cloudflare Web Analytics' beacon, which Pages injects into each page: only
+// its versioned path under beacon.min.js/ is allowed, not the host. It sends
+// Cross-Origin-Resource-Policy: cross-origin, so cross-origin isolation (require-corp) lets it load,
+// and it reports to this site's own /cdn-cgi/rum, so connect-src stays 'self'.
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
+  "script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com/beacon.min.js/",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
